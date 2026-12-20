@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>THEERAM | Emergency Response Coordination</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#b3261e"/>
+        </svg>
+        <div class="brand-text">
+          <h1>THEERAM</h1>
+          <span class="brand-sub">Emergency response coordination</span>
+        </div>
+      </div>
+      <div id="status-badges" class="badges"></div>
+    </header>
+
+    <nav class="tabbar" role="tablist" aria-label="Dashboard sections">
+      <button class="tab-btn active" data-tab="monitor" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2-6 4 12 2-6h8"/></svg>
+        <span>Live Monitor</span>
+        <span class="tab-badge" id="badge-incidents">0</span>
+      </button>
+      <button class="tab-btn" data-tab="map" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <span>Map</span>
+      </button>
+      <button class="tab-btn" data-tab="analytics" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></svg>
+        <span>Analytics</span>
+      </button>
+      <button class="tab-btn" data-tab="logs" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 3z"/></svg>
+        <span>SMS Logs</span>
+        <span class="tab-badge" id="badge-logs">0</span>
+      </button>
+      <button class="tab-btn" data-tab="facilities" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-4 8 4v13M9 21v-5h6v5M12 8v4M10 10h4"/></svg>
+        <span>Facilities</span>
+      </button>
+    </nav>
+
+    <main class="workspace">
+      <!-- Live Monitor -->
+      <section class="tab-panel active" data-panel="monitor" role="tabpanel">
+        <div class="monitor-grid">
+          <section class="panel feed-panel">
+            <div class="panel-head">
+              <h2>Incidents</h2>
+              <div class="panel-tools">
+                <label class="toggle"><input type="checkbox" id="active-only"> Active only</label>
+              </div>
+            </div>
+            <div id="incident-list" class="scroll-list"></div>
+          </section>
+
+          <section class="panel detail-panel">
+            <div id="incident-detail" class="detail-scroll">
+              <div class="empty-state">
+                <p class="empty-title">No incident selected</p>
+                <p class="hint">Send an SMS from the right panel, or select an incident from the list.</p>
+              </div>
+            </div>
+          </section>
+
+          <div class="side-col">
+            <section class="panel">
+              <div class="panel-head"><h2>Inject alert SMS</h2></div>
+              <p class="hint">THEERAM|SEVERITY|TYPE|LAT|LON|IMPACT|REGD|TIMESTAMP|STATUS|CONFIDENCE</p>
+              <textarea id="sms-input" rows="4" spellcheck="false"></textarea>
+              <div class="btn-row">
+                <button id="btn-send-sms" class="primary">Send SMS</button>
+                <button id="btn-preload-valid">Valid sample</button>
+                <button id="btn-preload-bad">Malformed</button>
+              </div>
+              <pre id="inject-result" class="result-box">No SMS sent yet.</pre>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h2>Demo controls</h2></div>
+              <div class="btn-row">
+                <button id="btn-link-toggle">Simulate offline</button>
+                <button id="btn-retry-pending">Retry pending</button>
+              </div>
+              <div class="btn-row">
+                <button id="btn-reset" class="danger">Reset demo data</button>
+              </div>
+              <p class="hint">Test mode redirects every outgoing SMS to one test number. Real hospitals never get a message. Straight-line km is Haversine distance. ETA uses 1.35 x road distance at 30 km/h.</p>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- Map -->
+      <section class="tab-panel" data-panel="map" role="tabpanel">
+        <div class="map-grid">
+          <section class="panel map-panel">
+            <div class="panel-head">
+              <h2>Bengaluru view</h2>
+              <span class="hint">Local SVG coordinate grid. No online map tiles.</span>
+            </div>
+            <div id="map-wrap">
+              <svg id="map" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bengaluru facility and incident map"></svg>
+            </div>
+          </section>
+          <aside class="map-side">
+            <section class="panel">
+              <h2>Legend</h2>
+              <div class="legend-list">
+                <span><i class="dot amb-available"></i> Ambulance available</span>
+                <span><i class="dot amb-busy"></i> Ambulance busy / enroute / arrived</span>
+                <span><i class="square hosp-1"></i> Trauma hospital level 1</span>
+                <span><i class="square hosp-2"></i> Level 2</span>
+                <span><i class="square hosp-3"></i> Level 3</span>
+                <span><i class="diamond incident"></i> Incident (click to open)</span>
+              </div>
+            </section>
+            <section class="panel">
+              <h2>Facility summary</h2>
+              <div id="map-facility-summary" class="side-scroll"></div>
+            </section>
+            <section class="panel">
+              <h2>Selected incident</h2>
+              <div id="map-selected" class="side-scroll"></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Analytics -->
+      <section class="tab-panel" data-panel="analytics" role="tabpanel">
+        <div class="analytics-grid">
+          <section class="panel panel-scroll">
+            <h2>Response metrics</h2>
+            <div id="metrics" class="stats"></div>
+            <h2>Priority mix</h2>
+            <div id="priority-mix"></div>
+            <h2>Notes</h2>
+            <p class="hint">All metrics come from local SQLite data. Priority uses a transparent rule-based baseline. No historical training data exists locally, so no ML model is claimed.</p>
+          </section>
+          <section class="panel panel-scroll">
+            <h2>Contact reliability</h2>
+            <div id="contacts"></div>
+          </section>
+          <section class="panel panel-scroll">
+            <h2>Coverage gaps</h2>
+            <div id="coverage"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- SMS Logs -->
+      <section class="tab-panel" data-panel="logs" role="tabpanel">
+        <div class="logs-grid">
+          <section class="panel panel-scroll">
+            <div class="panel-head">
+              <h2>Rejected SMS log</h2>
+              <span class="hint">Malformed, corrupted or invalid messages</span>
+            </div>
+            <div id="rejected"></div>
+          </section>
+          <section class="panel panel-scroll">
+            <div class="panel-head">
+              <h2>Pending SMS queue</h2>
+              <span class="hint">Dead-zone retry queue</span>
+            </div>
+            <div id="pending"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Facilities -->
+      <section class="tab-panel" data-panel="facilities" role="tabpanel">
+        <div class="facilities-grid">
+          <section class="panel panel-scroll">
+            <div class="panel-head">
+              <h2>Ambulances</h2>
+              <span class="hint">Phone numbers are mock placeholders</span>
+            </div>
+            <div id="ambulances"></div>
+          </section>
+          <section class="panel panel-scroll">
+            <div class="panel-head">
+              <h2>Hospitals</h2>
+              <span class="hint">Trauma level 1 is highest capability</span>
+            </div>
+            <div id="hospitals"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
